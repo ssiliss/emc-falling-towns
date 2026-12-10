@@ -1,4 +1,4 @@
-EMC Falling Towns - Chrome extension for the EarthMC map (v0.6)
+EMC Falling Towns - Chrome extension for the EarthMC map (v0.7)
 English first, Hebrew below
 
 WHAT IT DOES
@@ -7,7 +7,11 @@ WHAT IT DOES
     a new member joining before the fall saves it).
   - The nearest towns you can teleport to, in GREEN. Other towns are dimmed.
   - "Ruins" tab: fallen towns that still hold gold, soonest-to-vanish first.
+  - Every town shows how much gold is in its bank. Filter by minimum gold,
+    or sort "Most gold first".
   - Filters: day, open/closed, size, nation, gold, time left.
+  - Move the panel: the cross button jumps to the next corner, or drag the
+    title bar anywhere (handy when an ad covers the right side). It remembers.
   - Click a town to jump to it and see its 3 nearest teleports.
   No Python, no server, no account. The data updates online every 30 minutes.
 
@@ -32,7 +36,11 @@ Unofficial, not made by EarthMC. Ruin times are estimates (about 72h after the f
     מישהו שמצטרף לפני הנפילה מציל אותה).
   - הערים הקרובות שאפשר להשתגר אליהן בירוק. כל השאר מעומעמות.
   - טאב "Ruins": ערים שנפלו ועדיין יש בהן זהב.
+  - ליד כל עיר מופיע כמה זהב יש לה בבנק. אפשר לסנן לפי מינימום זהב
+    או למיין "Most gold first".
   - סינון לפי יום, פתוחה/סגורה, גודל, נאציה, זהב וזמן שנשאר.
+  - הזזת החלון: כפתור הצלב מעביר לפינה הבאה, או גוררים את שורת הכותרת
+    לכל מקום (שימושי כשפרסומת מסתירה את הצד הימני). המיקום נשמר.
   - לחיצה על עיר מקפיצה אליה ומראה 3 מקומות TP קרובים.
   בלי Python, בלי שרת ובלי חשבון. הנתונים מתעדכנים באינטרנט כל 30 דקות.
 

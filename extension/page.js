@@ -5,7 +5,7 @@
   if (window.__emcFall) return;
   window.__emcFall = true;
 
-  const VERSION = "0.6.0";  // shown in the panel header, so it is clear which version Chrome is running
+  const VERSION = "0.7.0";  // shown in the panel header, so it is clear which version Chrome is running
 
   const DOT = " \u00b7 ", LOCK = "\ud83d\udd12", UNLOCK = "\ud83d\udd13", ARROW = "\u21b3 ", COIN = "\ud83d\udcb0", DASH = "\u2013";
   const COLORS = {
@@ -16,7 +16,7 @@
     dim: { fillColor: "#ffffff", color: "#ffffff", fillOpacity: 0.1, opacity: 0.3, weight: 1 },
     lastFell: { fillColor: "#ff4fa3", color: "#ff2d95", fillOpacity: 0.16, opacity: 1, weight: 4 },
   };
-  const DEFAULT_PREFS = { enabled: true, day: "0", closed: true, open: true, minChunks: "", maxChunks: "", nation: "", tp: "near", dim: true, collapsed: false };
+  const DEFAULT_PREFS = { enabled: true, day: "0", closed: true, open: true, minChunks: "", maxChunks: "", nation: "", tp: "near", dim: true, collapsed: false, minGold: "", sort: "chunks", pos: "tr", px: null, py: null };
   const norm = (s) => String(s).toLowerCase().replace(/_/g, " ").trim();
   const pretty = (s) => String(s).replace(/_/g, " ");
 
@@ -102,8 +102,10 @@
       if (t.open ? !p.open : !p.closed) continue;
       if (t.chunks < min || t.chunks > max) continue;
       if (nat && !norm(t.nation || "").includes(nat)) continue;
+      if (p.minGold !== "" && (t.gold || 0) < +p.minGold) continue;
       out.push({ ...t, dayIndex: day.index, at: day.at });
     }
+    if (p.sort === "gold") return out.sort((a, b) => ((b.gold || 0) - (a.gold || 0)) || (b.chunks - a.chunks));
     return out.sort((a, b) => (a.open - b.open) || (b.chunks - a.chunks));
   }
 
@@ -114,7 +116,7 @@
     const p = state.prefs;
     const min = p.minChunks === "" ? 0 : +p.minChunks, max = p.maxChunks === "" ? Infinity : +p.maxChunks, nat = norm(p.nation);
     return d.lastRun
-      .filter((r) => r.chunks >= min && r.chunks <= max && (!nat || norm(r.nation || "").includes(nat)))
+      .filter((r) => r.chunks >= min && r.chunks <= max && (!nat || norm(r.nation || "").includes(nat)) && (p.minGold === "" || r.gold >= +p.minGold))
       .map((r) => ({ ...r, lastRun: true }))
       .sort((a, b) => (b.gold - a.gold) || (b.chunks - a.chunks));
   }
@@ -226,9 +228,10 @@
     return e;
   };
   const css = `
-    #emcfall{position:fixed;top:10px;right:10px;width:320px;max-height:88vh;display:flex;flex-direction:column;z-index:10000;
+    #emcfall{position:fixed;width:320px;max-height:88vh;display:flex;flex-direction:column;z-index:10000;
       background:rgba(18,20,26,.95);color:#e8e8ee;font:13px/1.4 system-ui,"Segoe UI",sans-serif;border:1px solid #444;border-radius:8px;box-shadow:0 2px 12px #000a}
-    #emcfall header{display:flex;align-items:center;gap:6px;padding:8px 10px;border-bottom:1px solid #333;cursor:default;flex:0 0 auto}
+    #emcfall header{display:flex;align-items:center;gap:6px;padding:8px 10px;border-bottom:1px solid #333;cursor:move;flex:0 0 auto;user-select:none}
+    #emcfall .gold{color:#ffd24a;font-weight:600}
     #emcfall header b{flex:1;font-size:14px}
     #emcfall .ver{color:#889;font-size:11px}
     #emcfall button{background:#2a2d36;color:#e8e8ee;border:1px solid #555;border-radius:4px;padding:2px 8px;cursor:pointer;font:inherit}
@@ -270,11 +273,15 @@
     const tp = el("select");
     [["near", "TPs near highlighted"], ["all", "All TP towns"], ["off", "No TP marks"]].forEach(([v, t]) => tp.append(el("option", { value: v, textContent: t })));
     const lab = (text, node) => el("label", {}, node, " " + text);
+    const sortSel = el("select");
+    [["chunks", "Closed first, big first"], ["gold", "Most gold first"]].forEach(([v, t]) => sortSel.append(el("option", { value: v, textContent: t })));
     u.fallRows = el("div", {},
       el("div", { className: "row" }, "Day ", bind(day, "day")),
       el("div", { className: "row" }, lab("Closed", bind(el("input", { type: "checkbox" }), "closed", "checked")), lab("Open (can still be saved)", bind(el("input", { type: "checkbox" }), "open", "checked"))),
       el("div", { className: "row" }, "Chunks ", bind(el("input", { type: "number", min: 0, placeholder: "min" }), "minChunks"), DASH, bind(el("input", { type: "number", min: 0, placeholder: "max" }), "maxChunks")),
-      el("div", { className: "row" }, "Nation ", bind(el("input", { type: "text", placeholder: "contains..." }), "nation")));
+      el("div", { className: "row" }, "Nation ", bind(el("input", { type: "text", placeholder: "contains..." }), "nation")),
+      el("div", { className: "row" }, "Gold min ", bind(el("input", { type: "number", min: 0, placeholder: "any" }), "minGold")),
+      el("div", { className: "row" }, "Sort ", bind(sortSel, "sort")));
     u.body = el("div", { className: "body" },
       u.fallRows,
       el("div", { className: "row" }, bind(tp, "tp"), lab("Dim others", bind(el("input", { type: "checkbox" }), "dim", "checked"))),
@@ -284,9 +291,36 @@
     const toggle = el("button", { title: "Turn the highlighting on/off", textContent: "On/Off" });
     toggle.onclick = () => { p.enabled = !p.enabled; savePrefs(); changed(); };
     const fold = el("button", { title: "Collapse", textContent: DASH });
+    const move = el("button", { title: "Move the panel to the next corner (or drag the title bar anywhere)", textContent: "\u2725" });
+    move.onclick = () => { const order = ["tr", "tl", "bl", "br"]; p.pos = order[(order.indexOf(p.pos) + 1) % 4]; p.px = p.py = null; savePrefs(); place(); };
     const sync = () => { u.body.style.display = p.collapsed ? "none" : ""; u.status.parentElement.style.display = p.collapsed ? "none" : ""; };
     fold.onclick = () => { p.collapsed = !p.collapsed; savePrefs(); sync(); };
-    document.body.append(el("div", { id: "emcfall" }, el("header", {}, el("b", { textContent: "Falling towns" }), el("span", { className: "ver", textContent: "v" + VERSION }), refresh, toggle, fold), el("div", { className: "statusbar" }, u.status), u.body));
+    const header = el("header", {}, el("b", { textContent: "Falling towns" }), el("span", { className: "ver", textContent: "v" + VERSION }), refresh, toggle, move, fold);
+    const panel = el("div", { id: "emcfall" }, header, el("div", { className: "statusbar" }, u.status), u.body);
+    document.body.append(panel);
+    // corners, or a free spot after dragging the title bar; kept inside the window
+    function place() {
+      const s = panel.style;
+      s.top = s.bottom = s.left = s.right = "";
+      if (p.px != null && p.py != null) {
+        const x = Math.min(Math.max(0, p.px), Math.max(0, window.innerWidth - panel.offsetWidth));
+        const y = Math.min(Math.max(0, p.py), Math.max(0, window.innerHeight - 40));
+        s.left = x + "px"; s.top = y + "px"; return;
+      }
+      s[p.pos[0] === "t" ? "top" : "bottom"] = "10px";
+      s[p.pos[1] === "r" ? "right" : "left"] = "10px";
+    }
+    header.addEventListener("mousedown", (ev) => {
+      if (ev.target.closest("button") || ev.button !== 0) return;
+      const r = panel.getBoundingClientRect(), dx = ev.clientX - r.left, dy = ev.clientY - r.top;
+      const onMove = (e) => { p.px = e.clientX - dx; p.py = e.clientY - dy; place(); };
+      const onUp = () => { document.removeEventListener("mousemove", onMove); document.removeEventListener("mouseup", onUp); savePrefs(); };
+      document.addEventListener("mousemove", onMove);
+      document.addEventListener("mouseup", onUp);
+      ev.preventDefault();
+    });
+    window.addEventListener("resize", place);
+    place();
     sync();
     renderList();
   }
@@ -314,14 +348,16 @@
       u.count.textContent = state.data ? `${sel.length} towns fell at ${timeStr(state.data.lastRunAt)}${DOT}${Math.round(sel.reduce((a, r) => a + r.gold, 0))}g in their banks` : "";
     } else {
       const dayInfo = state.data && state.prefs.day !== "all" ? state.data.days.find((d) => String(d.index) === String(state.prefs.day)) : null;
-      u.count.textContent = state.data ? `${sel.length} towns${DOT}fall ${dayInfo ? "at " + timeStr(dayInfo.at) : "in the next 7 runs"}` : "";
+      const gold = Math.round(sel.reduce((a, t) => a + (t.gold || 0), 0));
+      u.count.textContent = state.data ? `${sel.length} towns${DOT}fall ${dayInfo ? "at " + timeStr(dayInfo.at) : "in the next 7 runs"}${DOT}${gold}g in their banks` : "";
     }
     u.list.replaceChildren(...sel.map((t) => {
       const cls = t.lastRun ? "last" : (t.open ? "open" : "closed");
       const nether = t.nx == null ? "" : `nether ${t.nx}, ${t.nz}`;
       const head = t.lastRun
         ? [`${COIN} ${pretty(t.name)} `, el("span", { className: "sub", textContent: `${Math.round(t.gold)}g${DOT}${t.chunks} chunks` })]
-        : [`${t.open ? UNLOCK : LOCK} ${pretty(t.name)} `, el("span", { className: "sub", textContent: `(${t.nation ? pretty(t.nation) : "no nation"})${DOT}${t.chunks} chunks` + (state.prefs.day === "all" ? `${DOT}+${t.dayIndex}d` : "") })];
+        : [`${t.open ? UNLOCK : LOCK} ${pretty(t.name)} `, el("span", { className: "sub", textContent: `(${t.nation ? pretty(t.nation) : "no nation"})${DOT}${t.chunks} chunks` + (state.prefs.day === "all" ? `${DOT}+${t.dayIndex}d` : "") + DOT }),
+            el("span", { className: "gold", textContent: t.gold == null ? "?g" : `${Math.round(t.gold)}g` })];
       const item = el("div", { className: "item " + cls }, el("div", {}, ...head), el("div", { className: "sub", textContent: nether }));
       const key = norm(t.name);
       item.onclick = () => {
@@ -332,7 +368,7 @@
       if (state.open === key) {
         const info = t.lastRun
           ? `Fell at the last run${DOT}bank ${Math.round(t.gold)}g${DOT}spawn ${t.x}, ${t.z}`
-          : `Mayor ${t.mayor}, offline ${t.offlineDays}d${DOT}${t.residents} resident${t.residents === 1 ? "" : "s"}${t.open ? DOT + "OPEN: a new member saves it" : ""}`;
+          : `Mayor ${t.mayor}, offline ${t.offlineDays}d${DOT}${t.residents} resident${t.residents === 1 ? "" : "s"}${t.gold == null ? "" : DOT + "bank " + Math.round(t.gold) + "g"}${t.open ? DOT + "OPEN: a new member saves it" : ""}`;
         const d = el("div", { className: "details sub" }, info);
         t.tp.forEach((x) => {
           const link = el("span", { className: "tp", textContent: pretty(x.name) });
