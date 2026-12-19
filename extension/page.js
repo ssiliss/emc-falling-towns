@@ -5,7 +5,7 @@
   if (window.__emcFall) return;
   window.__emcFall = true;
 
-  const VERSION = "0.7.0";  // shown in the panel header, so it is clear which version Chrome is running
+  const VERSION = "0.8.0";  // shown in the panel header, so it is clear which version Chrome is running
 
   const DOT = " \u00b7 ", LOCK = "\ud83d\udd12", UNLOCK = "\ud83d\udd13", ARROW = "\u21b3 ", COIN = "\ud83d\udcb0", DASH = "\u2013";
   const COLORS = {
@@ -232,25 +232,40 @@
       background:rgba(18,20,26,.95);color:#e8e8ee;font:13px/1.4 system-ui,"Segoe UI",sans-serif;border:1px solid #444;border-radius:8px;box-shadow:0 2px 12px #000a}
     #emcfall header{display:flex;align-items:center;gap:6px;padding:8px 10px;border-bottom:1px solid #333;cursor:move;flex:0 0 auto;user-select:none}
     #emcfall .gold{color:#ffd24a;font-weight:600}
-    #emcfall header b{flex:1;font-size:14px}
+    #emcfall header b{flex:1;font-size:14px;white-space:nowrap}
     #emcfall .ver{color:#889;font-size:11px}
-    #emcfall button{background:#2a2d36;color:#e8e8ee;border:1px solid #555;border-radius:4px;padding:2px 8px;cursor:pointer;font:inherit}
+    #emcfall button{background:#2a2d36;color:#e8e8ee;border:1px solid #555;border-radius:4px;padding:2px 6px;cursor:pointer;font:inherit}
     #emcfall .body{padding:8px 10px;overflow:auto}
     #emcfall > .body:last-child{flex:1 1 auto;min-height:0}
+    #emcfall details.filters{margin:0 0 6px;border:1px solid #2b2f3a;border-radius:7px;padding:4px 8px;background:#1a1d25}
+    #emcfall details.filters summary{cursor:pointer;color:#c9cdd8;font-size:12.5px;user-select:none}
+    #emcfall .count{margin:4px 0 6px;color:#c9cdd8;font-size:12px}
     #emcfall .row{display:flex;align-items:center;gap:6px;margin:4px 0;flex-wrap:wrap}
     #emcfall select,#emcfall input[type=text],#emcfall input[type=number]{background:#23262f;color:#e8e8ee;border:1px solid #555;border-radius:4px;padding:2px 4px;font:inherit}
     #emcfall input[type=number]{width:70px}
     #emcfall .statusbar{padding:6px 10px 0;flex:0 0 auto}
     #emcfall .status{font-size:12px;color:#9fd3ff}
     #emcfall .status.err{color:#ff8a8a}
-    #emcfall .item{padding:4px 6px;border-radius:4px;cursor:pointer;border-left:4px solid}
-    #emcfall .item:hover{background:#2a2d36}
-    #emcfall .item.closed{border-color:#ff2b2b}
-    #emcfall .item.open{border-color:#ffe600}
-    #emcfall .item.last{border-color:#ff4fa3}
-    #emcfall .sub{color:#aab;font-size:12px}
-    #emcfall .details{margin:2px 0 6px 10px;padding-left:8px;border-left:2px solid #444}
-    #emcfall .tp{color:#2ecc71;cursor:pointer;text-decoration:underline}
+    #emcfall .item{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;padding:7px 9px 7px 10px;margin:0 0 5px;
+      border-radius:7px;cursor:pointer;background:#1d2029;border:1px solid #2b2f3a;border-left:4px solid}
+    #emcfall .item:hover{background:#252935}
+    #emcfall .item.sel{background:#262b38;border-color:#3a4050}
+    #emcfall .item.closed{border-left-color:#ff3b3b}
+    #emcfall .item.open{border-left-color:#ffe600}
+    #emcfall .item.last{border-left-color:#ff4fa3}
+    #emcfall .name{font-weight:600;font-size:13.5px;color:#f2f2f6;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    #emcfall .name .ic{font-size:11px;margin-right:5px;opacity:.9}
+    #emcfall .meta{grid-column:1;color:#9aa0b0;font-size:11.5px}
+    #emcfall .coord{grid-column:1 / -1;color:#7f8698;font-size:11px;font-variant-numeric:tabular-nums}
+    #emcfall .pill{grid-column:2;grid-row:1;justify-self:end;font-weight:700;font-size:12.5px;color:#ffd24a;
+      background:#ffd24a14;border:1px solid #ffd24a40;border-radius:999px;padding:2px 8px;font-variant-numeric:tabular-nums;white-space:nowrap}
+    #emcfall .pill.dim{color:#8a8f9c;background:transparent;border-color:#3a3e48;font-weight:500}
+    #emcfall .details{grid-column:1 / -1;margin-top:6px;padding-top:6px;border-top:1px solid #303542;color:#b4b9c6;font-size:12px}
+    #emcfall .tps{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
+    #emcfall .sub{color:#9aa0b0;font-size:12px}
+    #emcfall .tp{color:#7ee2a8;cursor:pointer;background:#2ecc7114;border:1px solid #2ecc7140;border-radius:999px;padding:1px 8px;font-size:11.5px}
+    #emcfall .tp:hover{background:#2ecc7130}
+    #emcfall .tp i{font-style:normal;color:#8fb8a0;margin-left:4px}
   `;
 
   function buildPanel() {
@@ -258,7 +273,7 @@
     const u = state.ui;
     u.status = el("div", { className: "status" });
     u.list = el("div");
-    u.count = el("div", { className: "sub" });
+    u.count = el("div", { className: "count" });
     const p = state.prefs;
     const bind = (node, key, kind = "value") => {
       node[kind] = p[key];
@@ -276,16 +291,19 @@
     const sortSel = el("select");
     [["chunks", "Closed first, big first"], ["gold", "Most gold first"]].forEach(([v, t]) => sortSel.append(el("option", { value: v, textContent: t })));
     u.fallRows = el("div", {},
-      el("div", { className: "row" }, "Day ", bind(day, "day")),
       el("div", { className: "row" }, lab("Closed", bind(el("input", { type: "checkbox" }), "closed", "checked")), lab("Open (can still be saved)", bind(el("input", { type: "checkbox" }), "open", "checked"))),
       el("div", { className: "row" }, "Chunks ", bind(el("input", { type: "number", min: 0, placeholder: "min" }), "minChunks"), DASH, bind(el("input", { type: "number", min: 0, placeholder: "max" }), "maxChunks")),
       el("div", { className: "row" }, "Nation ", bind(el("input", { type: "text", placeholder: "contains..." }), "nation")),
       el("div", { className: "row" }, "Gold min ", bind(el("input", { type: "number", min: 0, placeholder: "any" }), "minGold")),
       el("div", { className: "row" }, "Sort ", bind(sortSel, "sort")));
-    u.body = el("div", { className: "body" },
+    const filters = el("details", { className: "filters" }, el("summary", { textContent: "Filters and map options" }),
       u.fallRows,
-      el("div", { className: "row" }, bind(tp, "tp"), lab("Dim others", bind(el("input", { type: "checkbox" }), "dim", "checked"))),
-      u.count, u.list);
+      el("div", { className: "row" }, bind(tp, "tp"), lab("Dim others", bind(el("input", { type: "checkbox" }), "dim", "checked"))));
+    filters.open = !!p.filtersOpen;
+    filters.addEventListener("toggle", () => { p.filtersOpen = filters.open; savePrefs(); });
+    u.body = el("div", { className: "body" },
+      el("div", { className: "row" }, "Day ", bind(day, "day")),
+      filters, u.count, u.list);
     const refresh = el("button", { title: "Fetch fresh data now", textContent: "Refresh" });
     refresh.onclick = () => { state.busy = true; renderStatus(); requestData(); };
     const toggle = el("button", { title: "Turn the highlighting on/off", textContent: "On/Off" });
@@ -351,31 +369,37 @@
       const gold = Math.round(sel.reduce((a, t) => a + (t.gold || 0), 0));
       u.count.textContent = state.data ? `${sel.length} towns${DOT}fall ${dayInfo ? "at " + timeStr(dayInfo.at) : "in the next 7 runs"}${DOT}${gold}g in their banks` : "";
     }
+    const g = (v) => Math.round(v).toLocaleString("en-US") + "g";
+    const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
     u.list.replaceChildren(...sel.map((t) => {
       const cls = t.lastRun ? "last" : (t.open ? "open" : "closed");
-      const nether = t.nx == null ? "" : `nether ${t.nx}, ${t.nz}`;
-      const head = t.lastRun
-        ? [`${COIN} ${pretty(t.name)} `, el("span", { className: "sub", textContent: `${Math.round(t.gold)}g${DOT}${t.chunks} chunks` })]
-        : [`${t.open ? UNLOCK : LOCK} ${pretty(t.name)} `, el("span", { className: "sub", textContent: `(${t.nation ? pretty(t.nation) : "no nation"})${DOT}${t.chunks} chunks` + (state.prefs.day === "all" ? `${DOT}+${t.dayIndex}d` : "") + DOT }),
-            el("span", { className: "gold", textContent: t.gold == null ? "?g" : `${Math.round(t.gold)}g` })];
-      const item = el("div", { className: "item " + cls }, el("div", {}, ...head), el("div", { className: "sub", textContent: nether }));
       const key = norm(t.name);
+      const icon = t.lastRun ? COIN : (t.open ? UNLOCK : LOCK);
+      const meta = t.lastRun
+        ? `fell at the last run${DOT}${plural(t.chunks, "chunk")}`
+        : `${t.nation ? pretty(t.nation) : "no nation"}${DOT}${plural(t.chunks, "chunk")}` + (state.prefs.day === "all" ? `${DOT}+${t.dayIndex}d` : "");
+      const pill = el("span", { className: "pill" + (t.gold ? "" : " dim"), title: "Gold in the town bank", textContent: t.gold == null ? "?g" : g(t.gold) });
+      const coord = t.lastRun ? `spawn ${t.x}, ${t.z}` : (t.nx == null ? "" : `nether ${t.nx}, ${t.nz}`);
+      const item = el("div", { className: "item " + cls + (state.open === key ? " sel" : "") },
+        el("div", { className: "name" }, el("span", { className: "ic", textContent: icon }), pretty(t.name)),
+        pill,
+        el("div", { className: "meta", textContent: meta }));
+      if (coord) item.append(el("div", { className: "coord", textContent: coord }));
       item.onclick = () => {
         focusTown(t.name);
         state.open = state.open === key ? null : key;
         renderList();
       };
       if (state.open === key) {
-        const info = t.lastRun
-          ? `Fell at the last run${DOT}bank ${Math.round(t.gold)}g${DOT}spawn ${t.x}, ${t.z}`
-          : `Mayor ${t.mayor}, offline ${t.offlineDays}d${DOT}${t.residents} resident${t.residents === 1 ? "" : "s"}${t.gold == null ? "" : DOT + "bank " + Math.round(t.gold) + "g"}${t.open ? DOT + "OPEN: a new member saves it" : ""}`;
-        const d = el("div", { className: "details sub" }, info);
+        const d = el("div", { className: "details" });
+        if (!t.lastRun) d.append(el("div", { textContent: `Mayor ${t.mayor}${DOT}offline ${t.offlineDays}d${DOT}${plural(t.residents, "resident")}` }));
+        const tps = el("div", { className: "tps" });
         t.tp.forEach((x) => {
-          const link = el("span", { className: "tp", textContent: pretty(x.name) });
+          const link = el("span", { className: "tp", title: "Show on the map" }, pretty(x.name), el("i", { textContent: `${x.dist} blocks` }));
           link.onclick = (ev) => { ev.stopPropagation(); focusTown(x.name); };
-          d.append(el("div", {}, ARROW, link, ` ${x.dist} blocks`));
+          tps.append(link);
         });
-        if (!t.tp.length) d.append(el("div", { textContent: "No TP-enabled town found." }));
+        d.append(t.tp.length ? tps : el("div", { className: "sub", textContent: "No TP town nearby." }));
         item.append(d);
       }
       return item;
