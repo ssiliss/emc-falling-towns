@@ -5,7 +5,7 @@
   if (window.__emcFall) return;
   window.__emcFall = true;
 
-  const VERSION = "0.8.0";  // shown in the panel header, so it is clear which version Chrome is running
+  const VERSION = "0.8.1";  // shown in the panel header, so it is clear which version Chrome is running
 
   const DOT = " \u00b7 ", LOCK = "\ud83d\udd12", UNLOCK = "\ud83d\udd13", ARROW = "\u21b3 ", COIN = "\ud83d\udcb0", DASH = "\u2013";
   const COLORS = {
@@ -377,7 +377,8 @@
       const icon = t.lastRun ? COIN : (t.open ? UNLOCK : LOCK);
       const meta = t.lastRun
         ? `fell at the last run${DOT}${plural(t.chunks, "chunk")}`
-        : `${t.nation ? pretty(t.nation) : "no nation"}${DOT}${plural(t.chunks, "chunk")}` + (state.prefs.day === "all" ? `${DOT}+${t.dayIndex}d` : "");
+        : `${t.nation ? pretty(t.nation) : "no nation"}${DOT}${plural(t.chunks, "chunk")}` + (state.prefs.day === "all" ? `${DOT}+${t.dayIndex}d` : "")
+          + (t.late ? `${DOT}\u23f3 skipped at the last run` : "") + (t.unsure ? `${DOT}\u2753 may not fall` : "");
       const pill = el("span", { className: "pill" + (t.gold ? "" : " dim"), title: "Gold in the town bank", textContent: t.gold == null ? "?g" : g(t.gold) });
       const coord = t.lastRun ? `spawn ${t.x}, ${t.z}` : (t.nx == null ? "" : `nether ${t.nx}, ${t.nz}`);
       const item = el("div", { className: "item " + cls + (state.open === key ? " sel" : "") },
